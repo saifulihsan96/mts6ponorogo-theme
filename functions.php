@@ -15,6 +15,19 @@ define( 'FTR_URI', get_template_directory_uri() );
 require FTR_PATH . '/inc/core-functions.php';
 require FTR_PATH . '/inc/acf.php';
 require FTR_PATH . '/acf-gutenberg/block-definitions.php';
+require FTR_PATH . '/admin-menu-setting.php';
+
+require FTR_PATH . '/shortcode/second-menu.php';
+require FTR_PATH . '/shortcode/spp-menu.php';
+
+require FTR_PATH . '/shortcode/create-form.php';
+require FTR_PATH . '/shortcode/form/tidak_mengikuti_kbm.php';
+require FTR_PATH . '/shortcode/form/pengajuan_ppl.php';
+require FTR_PATH . '/shortcode/form/pengajuan_penelitian.php';
+require FTR_PATH . '/shortcode/form/kelakuan_baik.php';
+require FTR_PATH . '/shortcode/form/tamu_mahad.php';
+require FTR_PATH . '/shortcode/form/pulang_santri_mahad.php';
+
 
 
 /**
@@ -70,7 +83,9 @@ function future_setup() {
 	// This theme uses wp_nav_menu() in one location.
 	register_nav_menus(
 		[
-			'menu-1' => esc_html__( 'Primary', 'future' ),
+			'menu-1'      => esc_html__( 'Primary', 'future' ),
+			'second-menu' => esc_html__( 'Second Menu', 'future' ),
+			'spp-menu'    => esc_html__( 'SPP Menu', 'future' ),
 		]
 	);
 
@@ -896,37 +911,6 @@ add_action('admin_head', function() {
 		}
 	</style>';
 });
-
-add_filter('custom_menu_order', '__return_true');
-add_filter('menu_order', function($menu_order) {
-	return [
-		'index.php', 
-		'separator1',
-		
-		'edit.php?post_type=page',
-		'edit.php',
-		'upload.php',
-		'edit-comments.php',
-
-		'custom-separator-1',
-
-		'edit.php?post_type=buku-tamu',
-		'edit.php?post_type=data-kelulusan',
-		'edit.php?post_type=data-surve',
-		'theme-settings',
-
-		'custom-separator-2',
-
-		'plugins.php',
-		'users.php',
-		'options-general.php',
-		'tools.php',
-		'themes.php',
-
-		'custom-separator-3',
-	];
-});
-
 
 add_filter("manage_buku-tamu_posts_columns", function($columns) {
 	$columns['no_hp'] = 'Nomor';

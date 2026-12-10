@@ -698,3 +698,273 @@ if (formBook) {
 
   formBook.addEventListener("submit", handleSubmit);
 }
+
+// Menu
+const hoverMenu = function (containerClass, boxClass = ".menu-box") {
+  const container = document.querySelector(containerClass);
+  if (!container) return;
+
+  const selector = boxClass.startsWith(".") ? boxClass : `.${boxClass}`;
+  const firstBox = container.querySelector(selector);
+  if (!firstBox) return;
+
+  container.addEventListener(
+    "mouseenter",
+    function (event) {
+      const hoveredBox = event.target.closest(selector);
+      if (!hoveredBox || !container.contains(hoveredBox)) return;
+
+      container.querySelectorAll(`${selector}.active`).forEach(function (el) {
+        el.classList.remove("active");
+      });
+    },
+    true,
+  );
+
+  container.addEventListener("mouseleave", function () {
+    firstBox.classList.add("active");
+  });
+};
+
+document.addEventListener("DOMContentLoaded", function () {
+  hoverMenu(".grid-menu", ".menu-box");
+  hoverMenu(".grid-second-menu", ".menu-box");
+});
+
+// Reusable SimpleForm AJAX handler (.mts-form)
+(function () {
+  const setGroupError = (group, message) => {
+    if (!group) return;
+    group.classList.add("has-error");
+    let errorEl = group.querySelector(".mts-form__error");
+    if (!errorEl) {
+      errorEl = document.createElement("span");
+      errorEl.className = "mts-form__error";
+      group.appendChild(errorEl);
+    }
+    errorEl.textContent = message;
+  };
+
+  const clearGroupError = (group) => {
+    if (!group) return;
+    group.classList.remove("has-error");
+    const errorEl = group.querySelector(".mts-form__error");
+    if (errorEl) errorEl.remove();
+  };
+
+  const showFormNotice = (form, type, message) => {
+    const notice = form.querySelector(".mts-form__notice");
+    if (!notice) return;
+    if (!message) {
+      notice.hidden = true;
+      notice.textContent = "";
+      notice.className = "mts-form__notice";
+      return;
+    }
+    notice.hidden = false;
+    notice.textContent = message;
+    notice.className = `mts-form__notice notice ${
+      type === "success" ? "notice-success" : "notice-error"
+    }`;
+  };
+
+  const validateFieldGroup = (group) => {
+    const input = group.querySelector("input, textarea, select");
+    if (!input) return "";
+
+    const label = group.dataset.label || "Field";
+    let rules = [];
+    try {
+      rules = JSON.parse(group.dataset.rules || "[]");
+    } catch (err) {
+      rules = [];
+    }
+
+    if (input.type === "file") {
+      const file = input.files && input.files[0];
+      if (rules.includes("required") && !file) {
+        return `${label} wajib diunggah.`;
+      }
+      if (file) {
+        const allowedExt = /\.(pdf|jpe?g|png|webp)$/i;
+        const allowedMimes = [
+          "application/pdf",
+          "image/jpeg",
+          "image/png",
+          "image/webp",
+        ];
+        const mimeOk = !file.type || allowedMimes.includes(file.type);
+        if (!allowedExt.test(file.name) || !mimeOk) {
+          return `Format ${label.toLowerCase()} harus PDF, JPG, JPEG, PNG, atau WEBP.`;
+        }
+        const maxSize = parseInt(group.dataset.maxSize || "0", 10);
+        if (maxSize > 0 && file.size > maxSize) {
+          const maxMb = Math.round((maxSize / (1024 * 1024)) * 10) / 10;
+          return `Ukuran ${label.toLowerCase()} maksimal ${maxMb} MB.`;
+        }
+      }
+      return "";
+    }
+
+    const val = input.value.trim();
+
+    for (const rule of rules) {
+      if (rule === "required" && val === "") {
+        return `${label} wajib diisi.`;
+      }
+      if (
+        rule === "email" &&
+        val !== "" &&
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)
+      ) {
+        return `Format ${label.toLowerCase()} tidak valid.`;
+      }
+      if (rule === "phone" && val !== "") {
+        const digitsOnly = val.replace(/[^0-9+]/g, "");
+        if (digitsOnly.length < 8 || digitsOnly.length > 15) {
+          return `Format ${label.toLowerCase()} tidak valid.`;
+        }
+      }
+      if (rule === "date" && val !== "") {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+          return `Format ${label.toLowerCase()} tidak valid.`;
+        }
+        const [y, m, d] = val.split("-").map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        if (
+          dt.getUTCFullYear() !== y ||
+          dt.getUTCMonth() + 1 !== m ||
+          dt.getUTCDate() !== d
+        ) {
+          return `Format ${label.toLowerCase()} tidak valid.`;
+        }
+        if ((input.min && val < input.min) || (input.max && val > input.max)) {
+          return `${label} di luar rentang tanggal yang diizinkan.`;
+        }
+      }
+    }
+
+    return "";
+  };
+
+  const initMtsForms = () => {
+    const forms = document.querySelectorAll('.mts-form[data-ajax="true"]');
+    forms.forEach((form) => {
+      if (form.dataset.mtsBound === "true") return;
+      form.dataset.mtsBound = "true";
+
+      const submitBtn = form.querySelector(".mts-form__submit");
+
+      form.querySelectorAll("input, textarea, select").forEach((field) => {
+        const onFieldChange = () => {
+          clearGroupError(field.closest(".mts-form__group"));
+        };
+        field.addEventListener("input", onFieldChange);
+        field.addEventListener("change", onFieldChange);
+      });
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        showFormNotice(form, "", "");
+
+        let isValid = true;
+        let firstErrorInput = null;
+
+        form.querySelectorAll(".mts-form__group").forEach((group) => {
+          clearGroupError(group);
+          const errorMessage = validateFieldGroup(group);
+          if (errorMessage) {
+            isValid = false;
+            setGroupError(group, errorMessage);
+            if (!firstErrorInput) {
+              firstErrorInput = group.querySelector("input, textarea, select");
+            }
+          }
+        });
+
+        if (!isValid) {
+          if (firstErrorInput) {
+            firstErrorInput.focus();
+            firstErrorInput.scrollIntoView({
+              behavior: "smooth",
+              block: "center",
+            });
+          }
+          return;
+        }
+
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = "Mengirim...";
+        }
+
+        const ajaxUrl =
+          form.getAttribute("action") ||
+          window.ajaxurl ||
+          "/wp-admin/admin-ajax.php";
+
+        fetch(ajaxUrl, {
+          method: "POST",
+          body: new FormData(form),
+        })
+          .then((response) => response.json())
+          .then((result) => {
+            if (result.success) {
+              form.reset();
+              form
+                .querySelectorAll(".mts-form__group")
+                .forEach(clearGroupError);
+              showFormNotice(
+                form,
+                "success",
+                result.data?.message || "Data berhasil dikirim.",
+              );
+              form.dispatchEvent(
+                new CustomEvent("mtsFormSuccess", {
+                  detail: result.data,
+                  bubbles: true,
+                }),
+              );
+            } else {
+              const errors = result.data?.errors || {};
+              Object.entries(errors).forEach(([fieldKey, message]) => {
+                const escapedKey =
+                  typeof CSS !== "undefined" && CSS.escape
+                    ? CSS.escape(fieldKey)
+                    : fieldKey;
+                const group = form.querySelector(
+                  `.mts-form__group[data-field="${escapedKey}"]`,
+                );
+                setGroupError(group, message);
+              });
+              showFormNotice(
+                form,
+                "error",
+                result.data?.message || "Gagal mengirim data.",
+              );
+            }
+          })
+          .catch((error) => {
+            console.error("AJAX Form Error:", error);
+            showFormNotice(
+              form,
+              "error",
+              "Terjadi kesalahan koneksi saat mengirim data.",
+            );
+          })
+          .finally(() => {
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = submitBtn.dataset.label || "Kirim";
+            }
+          });
+      });
+    });
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initMtsForms);
+  } else {
+    initMtsForms();
+  }
+})();
