@@ -3,7 +3,7 @@
 register_form('pulang_santri_mahad', function (): SimpleForm {
   return create_form('pulang_santri_mahad')
     ->setPostType('pulang_santri_mahad', [
-      'title_field'   => 'nama',
+      'title_field'   => 'nama_santri',
       'post_status'   => 'publish',
     ])
     ->setSuccessMessage('Data SPP PERIJINAN PULANG SANTRI MAHAD Barhasil Dikirim.')
@@ -28,7 +28,7 @@ register_form('pulang_santri_mahad', function (): SimpleForm {
     ->addField('tgl_kembali_pulang', [
       'type'        => 'date',
       'label'       => 'TGL Kembali Pulang',
-       'min'        => date('d-m-Y'),
+      'min'         => date('Y-m-d'),
       'placeholder' => 'Masukkan TGL kembali pulang',
       'rules'       => ['required'],
     ])

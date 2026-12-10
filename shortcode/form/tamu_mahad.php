@@ -3,7 +3,7 @@
 register_form('tamu_mahad', function (): SimpleForm {
   return create_form('tamu_mahad')
     ->setPostType('tamu_mahad', [
-      'title_field'   => 'nama',
+      'title_field'   => 'nama_tamu',
       'post_status'   => 'publish',
     ])
     ->setSuccessMessage('Data SPP PENERIMAAN TAMU MAHAD Barhasil Dikirim.')

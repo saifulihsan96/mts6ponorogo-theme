@@ -323,11 +323,34 @@ add_filter('show_admin_bar', function($show) {
 
 
 function check_passed() {
-	$nisn = isset($_POST['nisn']) ? sanitize_text_field($_POST['nisn']) : '';
-	$password = isset($_POST['password']) ? sanitize_text_field($_POST['password']) : '';
-	$post_id = isset($_POST['post_id']) ? sanitize_text_field($_POST['post_id']) : '';
+	if (function_exists('mts_check_rate_limit') && !mts_check_rate_limit('check_passed', 15, 300)) {
+		wp_send_json([
+			'login'       => false,
+			'content'     => '',
+			'responError' => 'Terlalu banyak percobaan. Silakan coba lagi beberapa menit.',
+			'nisnError'   => true,
+			'passError'   => false,
+			'date'        => date('Y-m-d H:i:s'),
+		]);
+	}
+
+	$nisn = isset($_POST['nisn']) ? sanitize_text_field(wp_unslash($_POST['nisn'])) : '';
+	$password = isset($_POST['password']) ? sanitize_text_field(wp_unslash($_POST['password'])) : '';
+	$post_id = isset($_POST['post_id']) ? intval($_POST['post_id']) : 0;
+
+	if ($post_id <= 0 || get_post_type($post_id) !== 'data-kelulusan' || get_post_status($post_id) !== 'publish') {
+		wp_send_json([
+			'login'       => false,
+			'content'     => '',
+			'responError' => 'Data kelulusan tidak valid.',
+			'nisnError'   => true,
+			'passError'   => false,
+			'date'        => date('Y-m-d H:i:s'),
+		]);
+	}
 
 	$data = get_field('data_siswa', $post_id);
+	$data = is_array($data) ? $data : [];
 
 	date_default_timezone_set("Asia/Jakarta");
 	$countDownRaw = get_field('accessible_date', $post_id);
@@ -353,12 +376,12 @@ function check_passed() {
 	$passError = false;
 
 	foreach ($data as $key => $value) {
-		if ($value['nisn'] == $nisn && $value['password'] == $password) {
+		if ((string) ($value['nisn'] ?? '') === $nisn && (string) ($value['password'] ?? '') === $password) {
 			$login = true;
-			$status = $value['status'];
-			$nameField = $value['nama'];
-			$nisnField = $value['nisn'];
-			$ttlField = $value['tempat_tanggal_lahir'];
+			$status = (string) ($value['status'] ?? '');
+			$nameField = (string) ($value['nama'] ?? '');
+			$nisnField = (string) ($value['nisn'] ?? '');
+			$ttlField = (string) ($value['tempat_tanggal_lahir'] ?? '');
 
 			if ($status === "Tidak Lulus") {
 				$passed = false;
@@ -372,9 +395,9 @@ function check_passed() {
 	if (!$login) {
     $nisnMatch = false;
     foreach ($data as $value) {
-			if ($value['nisn'] == $nisn) {
+			if ((string) ($value['nisn'] ?? '') === $nisn) {
 				$nisnMatch = true;
-				if ($value['password'] != $password) {
+				if ((string) ($value['password'] ?? '') !== $password) {
 					$passError = true;
 					$responError = "Password salah";
 				}
@@ -388,9 +411,13 @@ function check_passed() {
     }
 	}
 
-	$homeUrl = get_template_directory_uri();
+	$homeUrl = esc_url(get_template_directory_uri());
 	$checkPassed = $passed ? "" : "no-passed";
 	$statusText = $passed ? "Selamat Anda Dinyatakan Lulus" : "Maaf Anda Dinyatakan Tidak Lulus";
+	$safeName = esc_html($nameField);
+	$safeNisn = esc_html($nisnField);
+	$safeStatus = esc_html($status);
+	$safeTtl = esc_html($ttlField);
 	$content = <<<HTML
 	<div class="success-login">
 		<div class="success-header {$checkPassed}">
@@ -401,19 +428,19 @@ function check_passed() {
 		<div class="success-content">
 			<div class="item">
 				<div class="label">Nama</div>
-				<h2>{$nameField}</h2>
+				<h2>{$safeName}</h2>
 			</div>
 			<div class="item">
 				<div class="label">NISN</div>
-				<div class="nomer-nisn">{$nisnField}</div>
+				<div class="nomer-nisn">{$safeNisn}</div>
 			</div>
 			<div class="item">
 				<div class="label">Status</div>
-				<p>{$status}</p>
+				<p>{$safeStatus}</p>
 			</div>
 			<div class="item">
 				<div class="label">TTL</div>
-				<p>{$ttlField}</p>
+				<p>{$safeTtl}</p>
 			</div>
 		</div>
 		<div class="success-footer">
@@ -515,10 +542,16 @@ function handle_import_csv_data() {
 	}
 
 	$post_id = intval($_POST['post_id']);
-	$csv_file = $_FILES['csv']['tmp_name'];
+	if ($post_id <= 0 || !current_user_can('edit_post', $post_id) || get_post_type($post_id) !== 'data-kelulusan') {
+		wp_send_json_error(['message' => 'Tidak memiliki izin'], 403);
+	}
 
-	if (!file_exists($csv_file)) {
-		wp_send_json_error(['message' => 'File tidak ditemukan']);
+	$csv_name = (string) ($_FILES['csv']['name'] ?? '');
+	$csv_file = (string) ($_FILES['csv']['tmp_name'] ?? '');
+	$csv_ext  = strtolower(pathinfo($csv_name, PATHINFO_EXTENSION));
+
+	if ($csv_ext !== 'csv' || $csv_file === '' || !is_uploaded_file($csv_file)) {
+		wp_send_json_error(['message' => 'File CSV tidak valid']);
 	}
 
 	$handle = fopen($csv_file, 'r');
@@ -623,15 +656,23 @@ function export_repeater_callback($post) {
 	<?php
 }
 
+function mts_sanitize_csv_cell($value): string {
+	$str = (string) $value;
+	if ($str !== '' && preg_match('/^[=+\-@\t\r]/', $str)) {
+		return "'" . $str;
+	}
+	return $str;
+}
+
 add_action('admin_init', function () {
 	if (isset($_POST['export_repeater'])) {
 		if (!isset($_POST['export_repeater_nonce']) || !wp_verify_nonce($_POST['export_repeater_nonce'], 'export_repeater_nonce')) {
 			wp_die('Nonce tidak valid');
 		}
 
-		$post_id = intval($_POST['post_id']);
-		if (!$post_id) {
-			wp_die('Post ID tidak valid');
+		$post_id = intval($_POST['post_id'] ?? 0);
+		if (!$post_id || !current_user_can('edit_post', $post_id) || get_post_type($post_id) !== 'data-kelulusan') {
+			wp_die('Tidak memiliki izin atau Post ID tidak valid');
 		}
 
 		$data_siswa = get_field('data_siswa', $post_id);
@@ -647,11 +688,11 @@ add_action('admin_init', function () {
 
 		foreach ($data_siswa as $row) {
 			fputcsv($output, [
-				$row['nama'],
-				$row['tempat_tanggal_lahir'],
-				$row['nisn'],
-				$row['status'],
-				$row['password'],
+				mts_sanitize_csv_cell($row['nama'] ?? ''),
+				mts_sanitize_csv_cell($row['tempat_tanggal_lahir'] ?? ''),
+				mts_sanitize_csv_cell($row['nisn'] ?? ''),
+				mts_sanitize_csv_cell($row['status'] ?? ''),
+				mts_sanitize_csv_cell($row['password'] ?? ''),
 			]);
 		}
 
@@ -761,7 +802,7 @@ function proses_download_excel_data_surve() {
 	}
 
 	foreach ($rows as $row) {
-		fputcsv($output, $row, ';');
+		fputcsv($output, array_map('mts_sanitize_csv_cell', $row), ';');
 	}
 
 	fclose($output);
@@ -773,6 +814,12 @@ add_action('wp_ajax_kirim_survei_layanan', 'proses_kirim_survei_layanan');
 add_action('wp_ajax_nopriv_kirim_survei_layanan', 'proses_kirim_survei_layanan');
 
 function proses_kirim_survei_layanan() {
+	if (function_exists('mts_check_rate_limit') && !mts_check_rate_limit('kirim_survei_layanan', 10, 300)) {
+		wp_send_json_error([
+			'message' => 'Terlalu banyak percobaan. Silakan tunggu beberapa menit.'
+		], 429);
+	}
+
 	$raw_step1 = isset($_POST['step1']) ? stripslashes($_POST['step1']) : '';
 	$step1     = is_array($raw_step1) ? $raw_step1 : json_decode($raw_step1, true);
 
@@ -782,8 +829,15 @@ function proses_kirim_survei_layanan() {
 	$raw_step3 = isset($_POST['step3']) ? stripslashes($_POST['step3']) : '';
 	$step3     = is_array($raw_step3) ? $raw_step3 : json_decode($raw_step3, true);
 
+	if (!is_array($step1) || !is_array($step3)) {
+		wp_send_json_error([
+			'message' => 'Data survei tidak valid.'
+		], 400);
+	}
+
+	$survei_title = !empty($step1['nama']) ? $step1['nama'] : ($step1['kategori'] ?? 'Survei');
 	$post_data = array(
-		'post_title'    => $step1['nama'] ? $step1['nama'] : $step1['kategori'],
+		'post_title'    => sanitize_text_field($survei_title),
 		'post_status'   => 'publish',
 		'post_type'     => 'data-surve',
 	);
@@ -831,11 +885,23 @@ add_action('wp_ajax_kirim_tamu', 'proses_kirim_tamu');
 add_action('wp_ajax_nopriv_kirim_tamu', 'proses_kirim_tamu');
 
 function proses_kirim_tamu() {
+	if (function_exists('mts_check_rate_limit') && !mts_check_rate_limit('kirim_tamu', 10, 300)) {
+		wp_send_json_error([
+			'message' => 'Terlalu banyak percobaan. Silakan tunggu beberapa menit.'
+		], 429);
+	}
+
 	$raw_buku_tamu = isset($_POST['bukuTamu']) ? stripslashes($_POST['bukuTamu']) : '';
 	$buku_tamu     = is_array($raw_buku_tamu) ? $raw_buku_tamu : json_decode($raw_buku_tamu, true);
 
+	if (!is_array($buku_tamu)) {
+		wp_send_json_error([
+			'message' => 'Data buku tamu tidak valid.'
+		], 400);
+	}
+
 	$post_data = array(
-		'post_title'    => $buku_tamu['nama'],
+		'post_title'    => sanitize_text_field($buku_tamu['nama'] ?? 'Tamu'),
 		'post_status'   => 'publish',
 		'post_type'     => 'buku-tamu',
 	);

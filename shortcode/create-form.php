@@ -94,7 +94,16 @@ class SimpleForm {
       'min'         => '',
       'max'         => '',
       'max_size'    => 5 * 1024 * 1024,
+      'max_length'  => 0,
     ], $config);
+
+    if ((int) $field['max_length'] === 0) {
+      $field['max_length'] = match ($field['type']) {
+        'textarea'               => 2000,
+        'text', 'email', 'tel'   => 255,
+        default                  => 0,
+      };
+    }
 
     $rules = is_array($field['rules']) ? $field['rules'] : [];
     if (!empty($field['required']) && !in_array('required', $rules, true)) {
@@ -146,6 +155,15 @@ class SimpleForm {
       };
 
       $this->values[$key] = $clean;
+
+      $maxLength = (int) ($field['max_length'] ?? 0);
+      if ($maxLength > 0 && $clean !== '') {
+        $len = function_exists('mb_strlen') ? mb_strlen($clean, 'UTF-8') : strlen($clean);
+        if ($len > $maxLength) {
+          $this->errors[$key] = $field['label'] . ' maksimal ' . $maxLength . ' karakter.';
+          continue;
+        }
+      }
 
       foreach ($field['rules'] as $rule) {
         if ($rule === 'required' && $clean === '') {
@@ -427,6 +445,10 @@ class SimpleForm {
         <input type="hidden" name="_form_nonce" value="<?php echo esc_attr(wp_create_nonce('mts_form_' . $this->name)); ?>">
       <?php endif; ?>
       <input type="hidden" name="_form_name" value="<?php echo esc_attr($this->name); ?>">
+      <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;" aria-hidden="true">
+        <label for="<?php echo esc_attr($this->name . '_hp'); ?>">Jangan diisi</label>
+        <input type="text" id="<?php echo esc_attr($this->name . '_hp'); ?>" name="_form_hp" value="" tabindex="-1" autocomplete="off">
+      </div>
 
       <div class="mts-form__notice" aria-live="polite" hidden></div>
 
@@ -451,6 +473,7 @@ class SimpleForm {
               id="<?php echo esc_attr($id); ?>"
               name="<?php echo esc_attr($key); ?>"
               placeholder="<?php echo esc_attr($field['placeholder']); ?>"
+              <?php if (!empty($field['max_length'])) : ?>maxlength="<?php echo esc_attr((string) (int) $field['max_length']); ?>"<?php endif; ?>
             ><?php echo esc_textarea($val); ?></textarea>
           <?php elseif ($field['type'] === 'file') : ?>
             <input
@@ -466,6 +489,7 @@ class SimpleForm {
               name="<?php echo esc_attr($key); ?>"
               value="<?php echo esc_attr($val); ?>"
               placeholder="<?php echo esc_attr($field['placeholder']); ?>"
+              <?php if (!empty($field['max_length'])) : ?>maxlength="<?php echo esc_attr((string) (int) $field['max_length']); ?>"<?php endif; ?>
               <?php if ($field['min'] !== '') : ?>min="<?php echo esc_attr((string) $field['min']); ?>"<?php endif; ?>
               <?php if ($field['max'] !== '') : ?>max="<?php echo esc_attr((string) $field['max']); ?>"<?php endif; ?>
             >
@@ -500,6 +524,23 @@ function get_form(string $name): ?SimpleForm {
   return SimpleForm::get($name);
 }
 
+function mts_check_rate_limit(string $scope, int $maxRequests = 10, int $windowSeconds = 300): bool {
+  if (!function_exists('get_transient') || !function_exists('set_transient')) {
+    return true;
+  }
+
+  $ip  = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+  $key = 'mts_rl_' . md5($scope . '|' . $ip);
+  $hit = (int) get_transient($key);
+
+  if ($hit >= $maxRequests) {
+    return false;
+  }
+
+  set_transient($key, $hit + 1, $windowSeconds);
+  return true;
+}
+
 add_action('wp_ajax_mts_submit_form', 'mts_handle_ajax_form_submit');
 add_action('wp_ajax_nopriv_mts_submit_form', 'mts_handle_ajax_form_submit');
 
@@ -513,6 +554,14 @@ function mts_handle_ajax_form_submit(): void {
 
   if (!check_ajax_referer('mts_form_' . $formName, '_form_nonce', false)) {
     wp_send_json_error(['message' => 'Sesi form tidak valid. Silakan muat ulang halaman.'], 403);
+  }
+
+  if (!empty($_POST['_form_hp'])) {
+    wp_send_json_error(['message' => 'Permintaan ditolak.'], 403);
+  }
+
+  if (!mts_check_rate_limit('form_' . $formName, 10, 300)) {
+    wp_send_json_error(['message' => 'Terlalu banyak percobaan. Silakan tunggu beberapa menit.'], 429);
   }
 
   if (!$form->handleSubmit()) {
