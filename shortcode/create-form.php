@@ -519,7 +519,6 @@ class SimpleForm {
               <div class="file-wrapper" id="dropzone-<?php echo esc_attr($id); ?>">
                 <h4>Drag &amp; Drop or Choose file to upload</h4>
                 <p>Supported formats: pdf, jpg, jpeg, png, webp</p>
-                <span class="file-name" aria-live="polite"></span>
                 <input
                   type="file"
                   id="<?php echo esc_attr($id); ?>"

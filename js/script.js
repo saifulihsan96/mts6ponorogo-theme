@@ -903,6 +903,9 @@ document.addEventListener("DOMContentLoaded", function () {
           window.ajaxurl ||
           "/wp-admin/admin-ajax.php";
 
+        const resultupload = form.querySelector(".result-upload");
+        const filewrapper = form.querySelector(".file-wrapper");
+
         fetch(ajaxUrl, {
           method: "POST",
           body: new FormData(form),
@@ -911,6 +914,12 @@ document.addEventListener("DOMContentLoaded", function () {
           .then((result) => {
             if (result.success) {
               form.reset();
+
+              if (resultupload && filewrapper) {
+                resultupload.style.display = "none";
+                filewrapper.style.display = "flex";
+              }
+
               form
                 .querySelectorAll(".mts-form__group")
                 .forEach(clearGroupError);
@@ -919,6 +928,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 "success",
                 result.data?.message || "Data berhasil dikirim.",
               );
+              console.log(form);
               form.dispatchEvent(
                 new CustomEvent("mtsFormSuccess", {
                   detail: result.data,

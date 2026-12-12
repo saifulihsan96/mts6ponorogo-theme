@@ -329,3 +329,29 @@
     }
   }
 }
+
+.notice-success {
+  padding: 10px;
+  background-color: #d9ffd9;
+  border: 2px solid #128448;
+  border-radius: 5px;
+  text-align: center;
+  color: #128448;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+.notice-error {
+  padding: 10px;
+  background-color: #ffd9d9;
+  border: 2px solid #841212;
+  border-radius: 5px;
+  text-align: center;
+  color: #841212;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
