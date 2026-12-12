@@ -968,3 +968,155 @@ document.addEventListener("DOMContentLoaded", function () {
     initMtsForms();
   }
 })();
+
+function formatFileSize(bytes) {
+  if (!bytes || bytes <= 0) return "0 kb";
+  if (bytes < 1024 * 1024) {
+    return `${Math.max(1, Math.round(bytes / 1024))} kb`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(2)} mb`;
+}
+
+// Upload file
+function initFileDragAndDrop(containerSelector = ".upload-field") {
+  const containers = document.querySelectorAll(containerSelector);
+
+  containers.forEach((container) => {
+    const wrapper = container.querySelector(".file-wrapper");
+    const input = wrapper ? wrapper.querySelector('input[type="file"]') : null;
+    const nameDisplay = wrapper ? wrapper.querySelector(".file-name") : null;
+
+    const resultBox = container.querySelector(".result-upload");
+    const previewImg = resultBox
+      ? resultBox.querySelector(".type-file img")
+      : null;
+    const titleEl = resultBox ? resultBox.querySelector(".name-file h4") : null;
+    const sizeEl = resultBox ? resultBox.querySelector(".name-file p") : null;
+    const closeBtn = resultBox
+      ? resultBox.querySelector(".remove-upload")
+      : null;
+    const progressEl = resultBox
+      ? resultBox.querySelector(".loading .progress")
+      : null;
+
+    if (!wrapper || !input) return;
+
+    const defaultIcon =
+      container.dataset.iconDefault || (previewImg ? previewImg.src : "");
+    const pdfIcon = container.dataset.iconPdf || defaultIcon;
+    let objectUrl = null;
+    let dragCounter = 0;
+
+    const setHighlight = (active) => {
+      wrapper.classList.toggle("is-dragover", active);
+    };
+
+    const setProgress = (percent) => {
+      if (!progressEl) return;
+      const clamped = Math.max(0, Math.min(100, percent));
+      progressEl.style.width = `${clamped}%`;
+    };
+
+    const revokePreviewUrl = () => {
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+        objectUrl = null;
+      }
+    };
+
+    const renderResult = (file) => {
+      revokePreviewUrl();
+
+      if (!file) {
+        if (resultBox) resultBox.style.display = "none";
+        wrapper.style.display = "";
+        if (nameDisplay) nameDisplay.textContent = "";
+        if (previewImg && defaultIcon) previewImg.src = defaultIcon;
+        setProgress(0);
+        return;
+      }
+
+      if (nameDisplay) nameDisplay.textContent = file.name;
+      if (titleEl) titleEl.textContent = file.name;
+      if (sizeEl) sizeEl.textContent = formatFileSize(file.size);
+
+      if (previewImg) {
+        if (file.type.startsWith("image/")) {
+          objectUrl = URL.createObjectURL(file);
+          previewImg.src = objectUrl;
+        } else if (
+          file.type === "application/pdf" ||
+          file.name.toLowerCase().endsWith(".pdf")
+        ) {
+          previewImg.src = pdfIcon;
+        } else if (defaultIcon) {
+          previewImg.src = defaultIcon;
+        }
+      }
+
+      setProgress(100);
+
+      wrapper.style.display = "none";
+      if (resultBox) resultBox.style.display = "";
+    };
+
+    ["dragenter", "dragover", "dragleave", "drop"].forEach((eventName) => {
+      wrapper.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
+    });
+
+    wrapper.addEventListener("dragenter", () => {
+      dragCounter += 1;
+      setHighlight(true);
+    });
+
+    wrapper.addEventListener("dragover", (e) => {
+      if (e.dataTransfer) {
+        e.dataTransfer.dropEffect = "copy";
+      }
+      setHighlight(true);
+    });
+
+    wrapper.addEventListener("dragleave", () => {
+      dragCounter = Math.max(0, dragCounter - 1);
+      if (dragCounter === 0) {
+        setHighlight(false);
+      }
+    });
+
+    wrapper.addEventListener("drop", (e) => {
+      dragCounter = 0;
+      setHighlight(false);
+
+      const files = e.dataTransfer ? e.dataTransfer.files : null;
+      if (!files || !files.length) return;
+
+      const transfer = new DataTransfer();
+      transfer.items.add(files[0]);
+      input.files = transfer.files;
+
+      renderResult(input.files[0]);
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    input.addEventListener("change", () => {
+      const selectedFile =
+        input.files && input.files.length ? input.files[0] : null;
+      renderResult(selectedFile);
+    });
+
+    if (closeBtn) {
+      closeBtn.addEventListener("click", () => {
+        input.value = "";
+        renderResult(null);
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    }
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  initFileDragAndDrop(".upload-field");
+});

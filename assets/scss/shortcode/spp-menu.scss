@@ -199,3 +199,133 @@
     transition: none;
   }
 }
+
+.file-wrapper {
+  position: relative;
+  border: 2px dashed #94a3b8;
+  border-radius: 8px;
+  padding: 24px;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+
+  height: 150px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
+  h4 {
+    font-size: 16px;
+    margin: 0;
+    margin-bottom: 8px;
+  }
+  p {
+    font-size: 12px;
+    margin: 0;
+  }
+}
+
+.file-wrapper.is-dragover {
+  border-color: #108448;
+  background-color: #effff7;
+}
+
+.file-wrapper input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.file-name {
+  display: block;
+  margin-top: 8px;
+  font-size: 0.9rem;
+  color: #1e293b;
+}
+
+.result-upload {
+  padding: 10px;
+  border: 1px solid #dbd7d7;
+  border-radius: 10px;
+
+  .show-upload {
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+
+    .type-file {
+      border: 1px solid #edecec;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 50px;
+      height: 50px;
+      padding: 5px;
+      box-sizing: border-box;
+
+      img {
+        height: 100%;
+        width: 100%;
+        object-fit: cover;
+        border-radius: 3px;
+        overflow: hidden;
+      }
+    }
+
+    .name-file {
+      flex: 1;
+
+      h4 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 500;
+        color: #606060;
+        margin-bottom: 3px;
+      }
+
+      p {
+        margin: 0;
+        font-size: 12px;
+        font-weight: 600;
+        color: #b4b4b4;
+      }
+    }
+
+    button {
+      background: unset;
+      border: unset;
+      padding: 0;
+      cursor: pointer;
+
+      svg {
+        width: 17px;
+        stroke: #7a7a7a;
+      }
+    }
+  }
+
+  .loading {
+    width: 100%;
+    height: 5px;
+    position: relative;
+    overflow: hidden;
+    border-radius: 100px;
+    display: block;
+    margin-top: 10px;
+    background-color: #eeeeee;
+
+    .progress {
+      height: 100%;
+      width: 50%;
+      background-color: #128448;
+      border-radius: 100px;
+      transition: width 0.25s ease;
+    }
+  }
+}

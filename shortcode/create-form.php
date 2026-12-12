@@ -456,6 +456,8 @@ class SimpleForm {
         $val   = $this->values[$key] ?? '';
         $error = $this->errors[$key] ?? '';
         $id    = $this->name . '_' . $key;
+        $fileImg = FTR_URI . '/assets/image/jpg.png';
+        $pdfIcon = FTR_URI . '/assets/image/pdf.png';
       ?>
         <div
           class="mts-form__group<?php echo $error !== '' ? ' has-error' : ''; ?>"
@@ -476,12 +478,56 @@ class SimpleForm {
               <?php if (!empty($field['max_length'])) : ?>maxlength="<?php echo esc_attr((string) (int) $field['max_length']); ?>"<?php endif; ?>
             ><?php echo esc_textarea($val); ?></textarea>
           <?php elseif ($field['type'] === 'file') : ?>
-            <input
-              type="file"
-              id="<?php echo esc_attr($id); ?>"
-              name="<?php echo esc_attr($key); ?>"
-              accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+            <div
+              class="upload-field"
+              data-icon-default="<?php echo esc_url($fileImg); ?>"
+              data-icon-pdf="<?php echo esc_url($pdfIcon ?? $fileImg); ?>"
             >
+              <div class="result-upload" style="display: none;">
+                <div class="show-upload">
+                  <div class="type-file">
+                    <img src="<?php echo esc_url($fileImg); ?>" alt="" />
+                  </div>
+                  <div class="name-file">
+                    <h4>name_file.jpg</h4>
+                    <p>10 kb</p>
+                  </div>
+                  <button type="button" class="remove-upload" aria-label="Close">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M18 6 6 18" />
+                      <path d="m6 6 12 12" />
+                    </svg>
+                  </button>
+                </div>
+
+                <div class="loading">
+                  <div class="progress" style="width: 0%;"></div>
+                </div>
+              </div>
+
+              <div class="file-wrapper" id="dropzone-<?php echo esc_attr($id); ?>">
+                <h4>Drag &amp; Drop or Choose file to upload</h4>
+                <p>Supported formats: pdf, jpg, jpeg, png, webp</p>
+                <span class="file-name" aria-live="polite"></span>
+                <input
+                  type="file"
+                  id="<?php echo esc_attr($id); ?>"
+                  name="<?php echo esc_attr($key); ?>"
+                  accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+                >
+              </div>
+            </div>
           <?php else : ?>
             <input
               type="<?php echo esc_attr($field['type']); ?>"
