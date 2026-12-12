@@ -30,6 +30,10 @@ $news_post      = get_field( 'news_post' );
 $highlight_post = get_field( 'highlight_post' );
 $popular_post   = get_field( 'popular_post' );
 $isNewPost      = get_field( 'new_post' );
+$isSingleImage  = get_field( 'only_single_image' );
+$singleImage    = get_field( 'single_image_hero' );
+
+$class_name_single_image = $isSingleImage ? 'single-image' : '';
 
 $inner_post_news = '';
 if ($isNewPost) {
@@ -183,33 +187,51 @@ HTML;
     }
 }
 
+$content_post = '';
+if ( $inner_post_news && $inner_post_highlight && $inner_post_popular ) {
+    $content_post .= <<<HTML
+    <div id="news" class="item-hero-post active_post">{$inner_post_news}</div>
+    <div id="highlight" class="item-hero-post">{$inner_post_highlight}</div>
+    <div id="popular" class="item-hero-post">{$inner_post_popular}</div>
+
+    <div class="plagination-hero">
+        <div class="mts-container">
+            <div class="row-plagination">
+                <div class="column">
+                    <div data-post="news" class="item-plagination active">01. News Artikel</div>
+                    <div data-post="highlight" class="item-plagination">02. Highlight Artikel</div>
+                    <div data-post="popular" class="item-plagination">03. Popular Artikel</div>
+                </div>
+                <div class="plagination-line"><span></span></div>
+            </div>
+        </div>
+    </div>
+HTML;
+}
+
+$content_single_image = '';
+if ($isSingleImage) {
+    $urlSingleImage = $singleImage['url'];
+    $content_single_image .= <<<HTML
+    <img src="{$urlSingleImage}" alt="hero-image" class="single-image-hero" />
+HTML;
+}
+
+$content_hero = '';
+if ($isSingleImage) {
+    $content_hero .= $content_single_image;
+} else {
+    $content_hero .= $content_post;
+}
+
 
 /**
  * This variable as the HTML structure for the block hero view.
  * Section 'block-hero'.
  */
 $view = <<<HTML
-	<section id="section-{$id}" class="{$class_name}">
-		<div class="hero-post">
-
-            <div id="news" class="item-hero-post active_post">{$inner_post_news}</div>
-            <div id="highlight" class="item-hero-post">{$inner_post_highlight}</div>
-            <div id="popular" class="item-hero-post">{$inner_post_popular}</div>
-
-            <div class="plagination-hero">
-                <div class="mts-container">
-                    <div class="row-plagination">
-                        <div class="column">
-                            <div data-post="news" class="item-plagination active">01. News Artikel</div>
-                            <div data-post="highlight" class="item-plagination">02. Highlight Artikel</div>
-                            <div data-post="popular" class="item-plagination">03. Popular Artikel</div>
-                        </div>
-                        <div class="plagination-line"><span></span></div>
-                    </div>
-                </div>
-            </div>
-
-        </div>
+	<section id="section-{$id}" class="{$class_name} ${class_name_single_image}">
+		<div class="hero-post">{$content_hero}</div>
 	</section>
 HTML;
 

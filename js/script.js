@@ -106,51 +106,54 @@ function SwicthPostHero(inner) {
 const heroblock = document.querySelector(".block-hero");
 if (heroblock) {
   const news = heroblock.querySelector("#news");
-  var inner1 = news.querySelectorAll(".inner-post");
-  SwicthPostHero(inner1);
-
   const highlight = heroblock.querySelector("#highlight");
-  var inner2 = highlight.querySelectorAll(".inner-post");
-  SwicthPostHero(inner2);
-
   const popular = heroblock.querySelector("#popular");
-  var inner3 = popular.querySelectorAll(".inner-post");
-  SwicthPostHero(inner3);
-
   const allitempost = heroblock.querySelectorAll(".item-hero-post");
   const plagination = heroblock.querySelector(".plagination-hero");
-  const itemplagination = plagination.querySelectorAll(".item-plagination");
-  const lineplagination = plagination.querySelector(".plagination-line span");
 
-  for (let i = 0; i < itemplagination.length; i++) {
-    const item = itemplagination[i];
+  if (news && highlight && popular && allitempost && plagination) {
+    var inner1 = news.querySelectorAll(".inner-post");
+    SwicthPostHero(inner1);
 
-    if (window.innerWidth < 768) {
-      const newContent = item.textContent.replace("Artikel", "");
-      item.textContent = newContent;
+    var inner2 = highlight.querySelectorAll(".inner-post");
+    SwicthPostHero(inner2);
+
+    var inner3 = popular.querySelectorAll(".inner-post");
+    SwicthPostHero(inner3);
+
+    const itemplagination = plagination.querySelectorAll(".item-plagination");
+    const lineplagination = plagination.querySelector(".plagination-line span");
+
+    for (let i = 0; i < itemplagination.length; i++) {
+      const item = itemplagination[i];
+
+      if (window.innerWidth < 768) {
+        const newContent = item.textContent.replace("Artikel", "");
+        item.textContent = newContent;
+      }
+
+      item.addEventListener("click", function () {
+        const datapost = this.dataset.post;
+        const itempost = heroblock.querySelector("#" + datapost);
+
+        for (let i = 0; i < allitempost.length; i++) {
+          const elementPost = allitempost[i];
+          elementPost.classList.remove("active_post");
+        }
+
+        itempost.classList.add("active_post");
+
+        if (datapost == "news") {
+          lineplagination.style.left = "0";
+        }
+        if (datapost == "highlight") {
+          lineplagination.style.left = "33.3%";
+        }
+        if (datapost == "popular") {
+          lineplagination.style.left = "66.6%";
+        }
+      });
     }
-
-    item.addEventListener("click", function () {
-      const datapost = this.dataset.post;
-      const itempost = heroblock.querySelector("#" + datapost);
-
-      for (let i = 0; i < allitempost.length; i++) {
-        const elementPost = allitempost[i];
-        elementPost.classList.remove("active_post");
-      }
-
-      itempost.classList.add("active_post");
-
-      if (datapost == "news") {
-        lineplagination.style.left = "0";
-      }
-      if (datapost == "highlight") {
-        lineplagination.style.left = "33.3%";
-      }
-      if (datapost == "popular") {
-        lineplagination.style.left = "66.6%";
-      }
-    });
   }
 }
 
