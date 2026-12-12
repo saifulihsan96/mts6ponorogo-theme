@@ -928,7 +928,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 "success",
                 result.data?.message || "Data berhasil dikirim.",
               );
-              console.log(form);
               form.dispatchEvent(
                 new CustomEvent("mtsFormSuccess", {
                   detail: result.data,
