@@ -267,12 +267,20 @@
   }
 }
 
-.form-service {
+.mts-form {
+  max-width: 500px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.form-service,
+.mts-form {
   display: flex;
   flex-direction: column;
   gap: 24px;
 
-  .form-group {
+  .form-group,
+  .mts-form__group {
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -293,7 +301,8 @@
       margin-left: 2px;
     }
 
-    .error-message {
+    .error-message,
+    .mts-form__error {
       display: none;
       color: #dc3545;
       font-size: 13px;
@@ -303,18 +312,23 @@
 
     &.has-error {
       input[type="text"],
+      input[type="number"],
+      input[type="date"],
       textarea,
       select {
         border-color: #dc3545 !important;
         background-color: #fff8f8;
       }
 
-      .error-message {
+      .error-message,
+      .mts-form__error {
         display: block;
       }
     }
 
     input[type="text"],
+    input[type="number"],
+    input[type="date"],
     textarea,
     select {
       width: 100%;
@@ -479,7 +493,13 @@
   }
 }
 
-.btn-next {
+.mts-form__submit {
+  text-align: center;
+  justify-content: center;
+}
+
+.btn-next,
+.mts-form__submit {
   font-family: "Montserrat", sans-serif;
   display: inline-flex;
   align-items: center;
